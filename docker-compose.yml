@@ -1,0 +1,35 @@
+# Local stack with PostgreSQL. For the zero-setup SQLite path just run
+# `python run.py` instead -- no containers needed.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lastmile
+      POSTGRES_PASSWORD: lastmile
+      POSTGRES_DB: lastmile
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lastmile"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://lastmile:lastmile@db:5432/lastmile
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-please-really}
+      ENVIRONMENT: production
+      NOTIFY_EMAIL_BACKEND: console
+      PUBLIC_BASE_URL: http://localhost:8000
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
